@@ -8,7 +8,7 @@ import {
   PlayCircle, Layout, Book, Shield, LineChart, Settings 
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const commitGroups = [
   {
@@ -44,7 +44,7 @@ const commitGroups = [
   {
     date: "Feb 10, 2026", 
     commits: [
-      { id: "82ced24", message: "feat(rayTracer): add multi-thread rendering", author: "sourav4243", timestamp: "2026-02-010T01:50:00", verified: true}
+      { id: "82ced24", message: "feat(rayTracer): add multi-thread rendering", author: "sourav4243", timestamp: "2026-02-10T01:50:00", verified: true}
     ]
   },
   {
@@ -138,41 +138,40 @@ const commitGroups = [
 
 ];
 
+// Current time, rounded to the minute so the snapshot stays stable between ticks.
+// Returns null on the server, so the static HTML shows a placeholder instead of a stale time.
+const subscribeToMinuteTick = (onTick: () => void) => {
+  const timer = setInterval(onTick, 60000);
+  return () => clearInterval(timer);
+};
+const getCurrentMinute = () => Math.floor(Date.now() / 60000) * 60000;
+const getServerMinute = () => null;
+
+function formatTimeAgo(timestamp: string, now: number) {
+  const past = new Date(timestamp);
+  const diffInSeconds = Math.floor((now - past.getTime()) / 1000);
+
+  if (diffInSeconds < 60) {
+    return "just now";
+  }
+  const minutes = Math.floor(diffInSeconds / 60);
+  if (minutes < 60) {
+    return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+  }
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+  }
+  const days = Math.floor(hours / 24);
+  if (days < 7) {
+    return `${days} day${days > 1 ? 's' : ''} ago`;
+  }
+  return past.toLocaleDateString();
+}
+
 function TimeAgo({ timestamp }: { timestamp: string }) {
-  const [label, setLabel] = useState("");
-
-  useEffect(() => {
-    const calculateTimeAgo = () => {
-      const now = new Date();
-      const past = new Date(timestamp);
-      const diffInSeconds = Math.floor((now.getTime() - past.getTime()) / 1000);
-
-      if (diffInSeconds < 60) {
-        return "just now";
-      }
-      const minutes = Math.floor(diffInSeconds / 60);
-      if (minutes < 60) {
-        return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
-      }
-      const hours = Math.floor(minutes / 60);
-      if (hours < 24) {
-        return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-      }
-      const days = Math.floor(hours / 24);
-      if (days < 7) {
-        return `${days} day${days > 1 ? 's' : ''} ago`;
-      }
-      return past.toLocaleDateString();
-    };
-
-    setLabel(calculateTimeAgo());
-
-    const timer = setInterval(() => setLabel(calculateTimeAgo()), 60000);
-    return () => clearInterval(timer);
-  }, [timestamp]);
-
-  // Render a placeholder 
-  return <span>{label || "loading..."}</span>;
+  const now = useSyncExternalStore(subscribeToMinuteTick, getCurrentMinute, getServerMinute);
+  return <span>{now === null ? "loading..." : formatTimeAgo(timestamp, now)}</span>;
 }
 
 export default function Logs() {
