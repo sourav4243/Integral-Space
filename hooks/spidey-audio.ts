@@ -1,17 +1,25 @@
 "use client";
 
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useEffect } from "react";
 
-// All sounds are synthesized via Web Audio API — no external files needed.
-// Gated behind user interaction to respect autoplay policies.
+// Thud and spider-sense are synthesized with the Web Audio API. Thwip uses a recorded mp3,
+// downloaded and decoded once, then played from memory: this starts instantly and reliably on
+// phones, where re-playing <audio> elements is often late or silent on the first tap.
+// Playback starts only from a tap/click, to respect autoplay policies.
 
-const thwipAudio = typeof window !== "undefined" ? new Audio("/projects-assets/web-shot-sound.mp3") : null;
-if (thwipAudio) {
-    thwipAudio.preload = "auto";
-}
+const THWIP_URL = "/projects-assets/web-shot-sound.mp3";
 
 export function useSpideyAudio() {
   const ctxRef = useRef<AudioContext | null>(null);
+  const thwipFileRef = useRef<Promise<ArrayBuffer | null> | null>(null);
+  const thwipBufferRef = useRef<AudioBuffer | null>(null);
+
+  // Download the sound as soon as the page loads (downloading needs no tap; playing does).
+  useEffect(() => {
+    thwipFileRef.current = fetch(THWIP_URL)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .catch(() => null);
+  }, []);
 
   const getCtx = useCallback(() => {
     if (!ctxRef.current) {
@@ -23,21 +31,43 @@ export function useSpideyAudio() {
     return ctxRef.current;
   }, []);
 
-  // THWIP - Replaced synthesized noise with actual mp3 file
+  // THWIP - recorded web-shot sound. Each call plays a new source node, so fast taps overlap.
   const playThwip = useCallback(() => {
     try {
-      if (thwipAudio) {
-        // Clone to allow instant overlapping playback for fast clicking
-        const clone = thwipAudio.cloneNode() as HTMLAudioElement;
-        clone.volume = 0.8;
-        clone.play().catch(() => {
-          // silently fail if autoplay blocked
-        });
+      // getCtx() runs inside the tap handler, which is what lets phones unlock audio.
+      const ctx = getCtx();
+
+      const play = (buffer: AudioBuffer) => {
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.8;
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        source.start();
+      };
+
+      if (thwipBufferRef.current) {
+        play(thwipBufferRef.current);
+        return;
       }
+
+      // First tap: decode the downloaded file (a few ms for this small clip), then play.
+      thwipFileRef.current ??= fetch(THWIP_URL).then((res) => (res.ok ? res.arrayBuffer() : null)).catch(() => null);
+      thwipFileRef.current
+        .then((data) => (data ? ctx.decodeAudioData(data.slice(0)) : null))
+        .then((buffer) => {
+          if (!buffer) return;
+          thwipBufferRef.current = buffer;
+          play(buffer);
+        })
+        .catch(() => {
+          // Decoding failed or audio unavailable — stay silent
+        });
     } catch {
       // Audio context not available — silently fail
     }
-  }, []);
+  }, [getCtx]);
 
   // THUD — low frequency impact when card lands
   const playThud = useCallback(() => {
