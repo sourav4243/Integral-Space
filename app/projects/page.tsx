@@ -1,8 +1,8 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type TargetAndTransition } from "framer-motion";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import bgImg from "../../public/projects-assets/background.png";
 import { Bangers, Kalam, Luckiest_Guy } from "next/font/google";
@@ -119,64 +119,170 @@ const projects = [
 
 const COLORS = ["bg-red-500", "bg-blue-500", "bg-yellow-400", "bg-green-500", "bg-purple-500", "bg-orange-500"];
 
+// On desktop the roster tabs hide off the left edge and slide out by an amount based on
+// title length. On phones they are shown in full, so these only apply from md up.
 const getTranslateClass = (title: string) => {
     const len = title.length;
-    if (len >= 18) return "-translate-x-[10%]";
-    if (len >= 14) return "-translate-x-[15%]";
-    if (len >= 11) return "-translate-x-[25%]";
-    if (len >= 9) return "-translate-x-[35%]";
-    return "-translate-x-[45%]";
+    if (len >= 18) return "md:-translate-x-[10%]";
+    if (len >= 14) return "md:-translate-x-[15%]";
+    if (len >= 11) return "md:-translate-x-[25%]";
+    if (len >= 9) return "md:-translate-x-[35%]";
+    return "md:-translate-x-[45%]";
 };
 
 const getHoverClass = (title: string) => {
     const len = title.length;
-    if (len >= 18) return "hover:-translate-x-[10%]";
-    if (len >= 14) return "hover:-translate-x-[15%]";
-    if (len >= 11) return "hover:-translate-x-[25%]";
-    if (len >= 9) return "hover:-translate-x-[35%]";
-    return "hover:-translate-x-[45%]";
+    if (len >= 18) return "md:hover:-translate-x-[10%]";
+    if (len >= 14) return "md:hover:-translate-x-[15%]";
+    if (len >= 11) return "md:hover:-translate-x-[25%]";
+    if (len >= 9) return "md:hover:-translate-x-[35%]";
+    return "md:hover:-translate-x-[45%]";
 };
 
+
+type Project = (typeof projects)[number];
+
+// Spidey's web-shooting hands, as fractions of best_so_far_shooting.png (768x1360).
+// Used to start the web lines exactly at his hands, whatever size he is drawn at.
+const SPIDEY_IMAGE_ASPECT = 768 / 1360;
+const SPIDEY_HANDS = [
+    { x: 0.21, y: 0.49 },
+    { x: 0.45, y: 0.515 },
+];
+
+// Phone layout: where the top of the full-screen project card sits (overlay padding +
+// back button + gap). The web lands here and the card unfolds from the tapped tab to here.
+const PHONE_CARD_TOP = 132;
+const MD_BREAKPOINT = 768;
+
+type WebShot = {
+    hands: { x: number; y: number }[];
+    startX: number; startY: number;
+    endX: number; endY: number;
+};
+
+function ProjectCard({ project, initial, transformOrigin = "center" }: { project: Project; initial: TargetAndTransition; transformOrigin?: string }) {
+    return (
+        <motion.div
+            initial={initial}
+            animate={{ scale: 1, x: 0, y: 0, rotate: 0, opacity: 1 }} // No rotation
+            transition={{ type: "spring", damping: 13, stiffness: 80 }} // Perfect match with web tracking physics
+            style={{ transformOrigin }}
+            className="bg-[#fdf6e3] w-full max-w-3xl border-4 border-black p-5 md:p-12 shadow-[8px_8px_0px_#000] md:shadow-[16px_16px_0px_#000] relative"
+        >
+            {/* Tape effect */}
+            <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-40 h-10 bg-white/60 border-2 border-black/20 rotate-2 shadow-sm backdrop-blur-sm" />
+
+            <div className="border-b-4 border-black pb-4 mb-6 flex items-start justify-between">
+                <div className="pr-4 z-10 min-w-0">
+                    <h1 className={`${luckiest.className} text-3xl md:text-6xl lg:text-7xl break-all md:break-normal max-w-full uppercase tracking-wider mb-4 inline-block`}
+                        style={{
+                            color: '#9ac08e', 
+                            WebkitTextStroke: '2px black',
+                            textShadow: '3px 3px 0 #000, 4px 4px 0 #000, 6px 6px 0 #000, 7px 7px 0 #000',
+                            transform: 'skewX(-12deg) rotate(-4deg)'
+                        }}>
+                        {project.title}
+                    </h1>
+                    <br />
+                    <div className={`text-black/80 font-bold ${kalam.className} text-xl bg-yellow-300 border-2 border-black px-2 py-1 inline-block shadow-[2px_2px_0px_#000]`}>
+                        STATUS: {project.status} | TYPE: {project.type}
+                    </div>
+                </div>
+            </div>
+
+            <div className="mb-4">
+                <h3 className={`${bangers.className} text-3xl text-black mb-2`}>ABILITIES:</h3>
+                <p className={`${kalam.className} text-lg md:text-2xl text-black leading-relaxed font-semibold`}>
+                    {project.desc}
+                </p>
+            </div>
+
+            <div className="mb-8 mt-8">
+                <h3 className={`${bangers.className} text-3xl text-black mb-4`}>POWERS:</h3>
+                <div className="flex flex-wrap gap-3">
+                    {project.tech.map((t, i) => (
+                        <span key={t} className={`px-4 py-1 flex items-center justify-center font-bold text-white border-4 border-black shadow-[4px_4px_0px_#000] ${bangers.className} text-xl tracking-wider ${COLORS[(i+2) % COLORS.length]} -rotate-2`}>
+                            {t}
+                        </span>
+                    ))}
+                </div>
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-6 mt-4 border-t-4 border-black border-dashed">
+                {project.links.github && (
+                    <Link href={project.links.github} target="_blank" className={`${bangers.className} flex items-center justify-center gap-2 px-6 py-3 bg-white text-black border-4 border-black text-2xl hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] active:translate-y-1 active:shadow-none transition-all shadow-[4px_4px_0px_#000]`}>
+                        <Github size={24} strokeWidth={3} /> READ SOURCE!
+                    </Link>
+                )}
+                {project.links.demo && (
+                    <Link href={project.links.demo} target="_blank" className={`${bangers.className} flex items-center justify-center gap-2 px-6 py-3 bg-red-500 text-white border-4 border-black text-2xl hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] active:translate-y-1 active:shadow-none transition-all shadow-[4px_4px_0px_#000]`}>
+                        <ExternalLink size={24} strokeWidth={3} /> ACTION DEMO!
+                    </Link>
+                )}
+            </div>
+        </motion.div>
+    );
+}
 
 export default function Projects() {
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [isShooting, setIsShooting] = useState(false);
-    const [webTarget, setWebTarget] = useState<{ startX: number, startY: number, endX: number, endY: number } | null>(null);
+    const [webShot, setWebShot] = useState<WebShot | null>(null);
     const [cardOriginY, setCardOriginY] = useState<number>(0);
+    const spideyRef = useRef<HTMLDivElement>(null);
+    const shotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const { playThwip } = useSpideyAudio();
+
+    useEffect(() => () => { if (shotTimer.current) clearTimeout(shotTimer.current); }, []);
+
+    // Screen positions of Spidey's hands, measured from where his image is actually drawn
+    // (object-contain + object-right-top inside a square box).
+    const getHandPositions = () => {
+        const box = spideyRef.current?.getBoundingClientRect();
+        if (!box) return [];
+        const imageWidth = box.height * SPIDEY_IMAGE_ASPECT;
+        const imageLeft = box.right - imageWidth;
+        return SPIDEY_HANDS.map(h => ({ x: imageLeft + h.x * imageWidth, y: box.top + h.y * box.height }));
+    };
 
     const handleProjectClick = (e: React.MouseEvent, id: number) => {
         if (id === selectedId) return;
 
-        // Trigger Spidey Web Pull interaction
-        
-        // Find click coordinates for the web targeting
-        const rect = e.currentTarget.getBoundingClientRect();
-        const yCenter = rect.top + rect.height / 2;
-        
-        // Calculate Y offset relative to screen vertical center for card pop-out origin
-        const screenCenterX = window.innerWidth / 2;
-        const screenCenterY = window.innerHeight / 2;
-        setCardOriginY(yCenter - screenCenterY);
+        const tab = e.currentTarget.getBoundingClientRect();
+        const tabCenterY = tab.top + tab.height / 2;
+        const isPhone = window.innerWidth < MD_BREAKPOINT;
 
-        // Approximate where the right side of the card will land in the center
-        const endXTarget = screenCenterX + (window.innerWidth > 768 ? 200 : 0);
-
-        setWebTarget({ 
-            startX: rect.right, 
-            startY: yCenter,
-            endX: endXTarget,
-            endY: screenCenterY
-        });
+        if (isPhone) {
+            // The card unfolds from the tapped tab up to its place at the top of the screen,
+            // and the web pulls it there: tab -> top of the card.
+            setCardOriginY(tabCenterY - PHONE_CARD_TOP);
+            setWebShot({
+                hands: getHandPositions(),
+                startX: window.innerWidth / 2, startY: tabCenterY,
+                endX: window.innerWidth / 2, endY: PHONE_CARD_TOP,
+            });
+        } else {
+            // Desktop: the card flies from the tab to the middle of the screen.
+            const screenCenterY = window.innerHeight / 2;
+            setCardOriginY(tabCenterY - screenCenterY);
+            setWebShot({
+                hands: getHandPositions(),
+                startX: tab.right, startY: tabCenterY,
+                endX: window.innerWidth / 2 + 200, endY: screenCenterY,
+            });
+        }
 
         setIsShooting(true);
         playThwip();
 
-        setTimeout(() => {
+        // Restart the timer on every tap, so a quick second tap isn't cut short by the first one.
+        if (shotTimer.current) clearTimeout(shotTimer.current);
+        shotTimer.current = setTimeout(() => {
             setIsShooting(false);
-            setWebTarget(null);
+            setWebShot(null);
         }, 900); // Long enough for total physics resolution
-        
+
         setSelectedId(id);
     };
 
@@ -202,13 +308,22 @@ export default function Projects() {
             </Link>
 
             {/* The Spidey Navigator - Sticking to extreme right edge, moved up slightly */}
-            <div className="fixed -top-8 right-0 z-40 pointer-events-none">
-                <div className="relative w-[150px] h-[150px] md:w-[350px] md:h-[350px] lg:w-[450px] lg:h-[450px]">
+            {/* Above the phone card overlay (z-60) so the web visibly leaves his hands */}
+            <div className="fixed -top-8 right-0 z-70 md:z-40 pointer-events-none">
+                <div ref={spideyRef} className="relative w-[150px] h-[150px] md:w-[350px] md:h-[350px] lg:w-[450px] lg:h-[450px]">
+                    {/* Both poses stay loaded and swap instantly, so the first shot doesn't flicker */}
                     <Image
-                        src={isShooting ? "/projects-assets/best_so_far_shooting.png" : "/projects-assets/best_so_far_sitting.png"}
+                        src="/projects-assets/best_so_far_sitting.png"
                         alt="Spider-Man"
                         fill
-                        className="object-contain drop-shadow-[0_20px_20px_rgba(0,0,0,0.8)] object-right-top"
+                        className={`object-contain drop-shadow-[0_20px_20px_rgba(0,0,0,0.8)] object-right-top ${isShooting ? "opacity-0" : "opacity-100"}`}
+                        priority
+                    />
+                    <Image
+                        src="/projects-assets/best_so_far_shooting.png"
+                        alt=""
+                        fill
+                        className={`object-contain drop-shadow-[0_20px_20px_rgba(0,0,0,0.8)] object-right-top ${isShooting ? "opacity-100" : "opacity-0"}`}
                         priority
                     />
                 </div>
@@ -216,59 +331,43 @@ export default function Projects() {
 
             {/* Advanced Web Line Animation */}
             <AnimatePresence>
-                {isShooting && webTarget && (
+                {isShooting && webShot && (
                     <motion.svg
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0, transition: { duration: 0.1 } }}
                         className="fixed inset-0 w-full h-full z-100 pointer-events-none"
                     >
-                        <motion.line
-                            x1="88%" // approximate spidey wrist
-                            y1="21.5%" // shifted lower for wrist
-                            initial={{ x2: webTarget.startX, y2: webTarget.startY }}
-                            animate={{ x2: webTarget.endX, y2: webTarget.endY }}
-                            transition={{ type: "spring", damping: 13, stiffness: 80 }}
-                            stroke="#fff"
-                            strokeWidth="4"
-                            style={{ filter: "drop-shadow(2px 2px 0px #000)" }}
-                        />
-                        <motion.line
-                            x1="88%" 
-                            y1="21.5%" 
-                            initial={{ x2: webTarget.startX, y2: webTarget.startY }}
-                            animate={{ x2: webTarget.endX, y2: webTarget.endY }}
-                            transition={{ type: "spring", damping: 13, stiffness: 80 }}
-                            stroke="#020617"
-                            strokeWidth="1"
-                            strokeDasharray="4 8"
-                        />
-                        <motion.line
-                            x1="91%" // approximate spidey wrist
-                            y1="23.5%" // shifted lower for wrist
-                            initial={{ x2: webTarget.startX, y2: webTarget.startY }}
-                            animate={{ x2: webTarget.endX, y2: webTarget.endY }}
-                            transition={{ type: "spring", damping: 13, stiffness: 80 }}
-                            stroke="#fff"
-                            strokeWidth="4"
-                            style={{ filter: "drop-shadow(2px 2px 0px #000)" }}
-                        />
-                        <motion.line
-                            x1="91%" 
-                            y1="23.5%" 
-                            initial={{ x2: webTarget.startX, y2: webTarget.startY }}
-                            animate={{ x2: webTarget.endX, y2: webTarget.endY }}
-                            transition={{ type: "spring", damping: 13, stiffness: 80 }}
-                            stroke="#020617"
-                            strokeWidth="1"
-                            strokeDasharray="4 8"
-                        />
+                        {webShot.hands.map((hand, i) => (
+                            <g key={i}>
+                                <motion.line
+                                    x1={hand.x}
+                                    y1={hand.y}
+                                    initial={{ x2: webShot.startX, y2: webShot.startY }}
+                                    animate={{ x2: webShot.endX, y2: webShot.endY }}
+                                    transition={{ type: "spring", damping: 13, stiffness: 80 }}
+                                    stroke="#fff"
+                                    strokeWidth="4"
+                                    style={{ filter: "drop-shadow(2px 2px 0px #000)" }}
+                                />
+                                <motion.line
+                                    x1={hand.x}
+                                    y1={hand.y}
+                                    initial={{ x2: webShot.startX, y2: webShot.startY }}
+                                    animate={{ x2: webShot.endX, y2: webShot.endY }}
+                                    transition={{ type: "spring", damping: 13, stiffness: 80 }}
+                                    stroke="#020617"
+                                    strokeWidth="1"
+                                    strokeDasharray="4 8"
+                                />
+                            </g>
+                        ))}
                     </motion.svg>
                 )}
             </AnimatePresence>
 
             {/* Roster (Left Wall) - Parallelepiped Design */}
-            <div className="fixed left-0 top-24 bottom-0 w-64 md:w-80 overflow-y-auto no-scrollbar z-20 pb-12 flex flex-col gap-5 px-2">
+            <div className="relative w-full pt-32 pl-4 pr-8 md:fixed md:left-0 md:top-24 md:bottom-0 md:w-80 md:pt-0 md:px-2 overflow-y-auto no-scrollbar z-20 pb-12 flex flex-col gap-5">
                 {projects.map((project, index) => {
                     const colorClass = COLORS[index % COLORS.length];
                     const isActive = selectedId === project.id;
@@ -278,7 +377,7 @@ export default function Projects() {
                         <div
                             key={project.id}
                             onClick={(e) => handleProjectClick(e, project.id)}
-                            className={`group relative cursor-pointer flex items-center transition-transform duration-300 transform -skew-x-12 ${isActive ? `${translateClass} scale-[1.02]` : `-translate-x-[60%] ${hoverClass} hover:scale-[1.02]`}`}
+                            className={`group relative cursor-pointer flex items-center transition-transform duration-300 transform -skew-x-12 ${isActive ? `${translateClass} scale-[1.02]` : `md:-translate-x-[60%] ${hoverClass} hover:scale-[1.02]`}`}
                         >
                             <div className={`${colorClass} flex-1 py-4 px-6 border-4 border-black shadow-[6px_6px_0px_#000] flex items-center justify-end group-hover:shadow-[8px_8px_0px_#000]`}>
                                 {/* Un-skew the text so it stays legible while the card slants */}
@@ -296,67 +395,9 @@ export default function Projects() {
             </div>
 
             {/* Main Content Area */}
-            <main className="relative z-10 w-full flex flex-1 items-center justify-center pr-8 md:pr-12 pt-20 pl-[288px] md:pl-[368px]">
+            <main className="relative z-10 w-full hidden md:flex flex-1 items-center justify-center pr-8 md:pr-12 pt-20 pl-[288px] md:pl-[368px]">
                 {activeProject ? (
-                        <motion.div
-                            key={activeProject.id}
-                            initial={{ scale: 0.1, x: -600, y: cardOriginY, rotate: 0 }} // Originates directly from the exact vertical height of the clicked tab without rotation
-                            animate={{ scale: 1, x: 0, y: 0, rotate: 0 }} // No rotation
-                            transition={{ type: "spring", damping: 13, stiffness: 80 }} // Perfect match with web tracking physics
-                            className="bg-[#fdf6e3] w-full max-w-3xl border-4 border-black p-8 md:p-12 shadow-[16px_16px_0px_#000] relative"
-                        >
-                            {/* Tape effect */}
-                            <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-40 h-10 bg-white/60 border-2 border-black/20 rotate-2 shadow-sm backdrop-blur-sm" />
-
-                            <div className="border-b-4 border-black pb-4 mb-6 flex items-start justify-between">
-                                <div className="pr-4 z-10">
-                                    <h1 className={`${luckiest.className} text-5xl md:text-6xl lg:text-7xl uppercase tracking-wider mb-4 inline-block`}
-                                        style={{
-                                            color: '#9ac08e', 
-                                            WebkitTextStroke: '2px black',
-                                            textShadow: '3px 3px 0 #000, 4px 4px 0 #000, 6px 6px 0 #000, 7px 7px 0 #000',
-                                            transform: 'skewX(-12deg) rotate(-4deg)'
-                                        }}>
-                                        {activeProject.title}
-                                    </h1>
-                                    <br />
-                                    <div className={`text-black/80 font-bold ${kalam.className} text-xl bg-yellow-300 border-2 border-black px-2 py-1 inline-block shadow-[2px_2px_0px_#000]`}>
-                                        STATUS: {activeProject.status} | TYPE: {activeProject.type}
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div className="mb-4">
-                                <h3 className={`${bangers.className} text-3xl text-black mb-2`}>ABILITIES:</h3>
-                                <p className={`${kalam.className} text-xl md:text-2xl text-black leading-relaxed font-semibold`}>
-                                    {activeProject.desc}
-                                </p>
-                            </div>
-
-                            <div className="mb-8 mt-8">
-                                <h3 className={`${bangers.className} text-3xl text-black mb-4`}>POWERS:</h3>
-                                <div className="flex flex-wrap gap-3">
-                                    {activeProject.tech.map((t, i) => (
-                                        <span key={t} className={`px-4 py-1 flex items-center justify-center font-bold text-white border-4 border-black shadow-[4px_4px_0px_#000] ${bangers.className} text-xl tracking-wider ${COLORS[(i+2) % COLORS.length]} -rotate-2`}>
-                                            {t}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="flex flex-wrap gap-4 pt-6 mt-4 border-t-4 border-black border-dashed">
-                                {activeProject.links.github && (
-                                    <Link href={activeProject.links.github} target="_blank" className={`${bangers.className} flex items-center justify-center gap-2 px-6 py-3 bg-white text-black border-4 border-black text-2xl hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] active:translate-y-1 active:shadow-none transition-all shadow-[4px_4px_0px_#000]`}>
-                                        <Github size={24} strokeWidth={3} /> READ SOURCE!
-                                    </Link>
-                                )}
-                                {activeProject.links.demo && (
-                                    <Link href={activeProject.links.demo} target="_blank" className={`${bangers.className} flex items-center justify-center gap-2 px-6 py-3 bg-red-500 text-white border-4 border-black text-2xl hover:-translate-y-1 hover:shadow-[6px_6px_0px_#000] active:translate-y-1 active:shadow-none transition-all shadow-[4px_4px_0px_#000]`}>
-                                        <ExternalLink size={24} strokeWidth={3} /> ACTION DEMO!
-                                    </Link>
-                                )}
-                            </div>
-                        </motion.div>
+                    <ProjectCard key={activeProject.id} project={activeProject} initial={{ scale: 0.1, x: -600, y: cardOriginY, rotate: 0 }} />
                     ) : (
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -367,6 +408,19 @@ export default function Projects() {
                         </motion.div>
                 )}
             </main>
+
+            {/* Phones: the selected project opens full screen over the roster */}
+            {activeProject && (
+                <div className="md:hidden fixed inset-0 z-60 overflow-y-auto bg-black/70 px-4 pb-10" style={{ paddingTop: 24 }}>
+                    <button
+                        onClick={() => setSelectedId(null)}
+                        className={`h-[52px] mb-14 flex items-center gap-2 px-4 py-2 bg-yellow-400 border-4 border-black shadow-[4px_4px_0px_#000] active:translate-y-1 active:shadow-none ${bangers.className} text-black text-xl tracking-wider`}
+                    >
+                        <ArrowLeft size={20} strokeWidth={3} /> BACK TO ROSTER
+                    </button>
+                    <ProjectCard key={activeProject.id} project={activeProject} transformOrigin="top center" initial={{ scale: 0.2, y: cardOriginY, opacity: 0 }} />
+                </div>
+            )}
             <style jsx global>{`
                 /* Hide scrollbar for Chrome, Safari and Opera */
                 .no-scrollbar::-webkit-scrollbar {
