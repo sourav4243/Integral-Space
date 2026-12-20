@@ -298,7 +298,7 @@ export default function Logs() {
             ))}
         </div>
         <div className="text-center py-5 text-[#30363d] text-sm select-none">
-            Buttons are not working? lol it's just a static page
+            {`Buttons are not working? lol it's just a static page`}
         </div>
       </div>
       <style jsx global>{`
@@ -310,7 +310,7 @@ export default function Logs() {
   );
 }
 
-function NavItem({ icon, label, active }: { icon: any, label: string, active?: boolean }) {
+function NavItem({ icon, label, active }: { icon: React.ReactNode, label: string, active?: boolean }) {
     return (
         <div className={`
             flex items-center gap-2 px-3 py-2 border-b-2 transition-all cursor-pointer whitespace-nowrap

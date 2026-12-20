@@ -14,6 +14,8 @@ export default function CodingStats() {
            <Code2 size={16} /> LeetCode Stats
         </div>
         <div className="flex justify-center items-center w-full min-h-[140px]">
+          {/* Live stat cards from external services: next/image cannot optimize these. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
             src={`https://leetcard.jacoblin.cool/${leetcodeUser}?theme=transparent&font=Syne%20Mono`}
             alt={`${leetcodeUser}'s LeetCode Stats`}
@@ -39,6 +41,7 @@ export default function CodingStats() {
         
         {/* GitHub Heatmap via API using standard green color */}
         <div className="overflow-x-auto scrollbar-none pb-1 w-full flex items-center justify-start">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
             src={`https://ghchart.rshah.org/${githubUser}`}
             alt={`${githubUser}'s GitHub Heatmap`}

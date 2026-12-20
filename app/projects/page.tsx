@@ -143,7 +143,7 @@ export default function Projects() {
     const [isShooting, setIsShooting] = useState(false);
     const [webTarget, setWebTarget] = useState<{ startX: number, startY: number, endX: number, endY: number } | null>(null);
     const [cardOriginY, setCardOriginY] = useState<number>(0);
-    const { playThwip, playThud } = useSpideyAudio();
+    const { playThwip } = useSpideyAudio();
 
     const handleProjectClick = (e: React.MouseEvent, id: number) => {
         if (id === selectedId) return;

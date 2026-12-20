@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Terminal, Heart, Skull, Ghost, TerminalIcon, Code2, Cpu } from "lucide-react";
+import { Terminal, Ghost, TerminalIcon, Code2 } from "lucide-react";
 
 export const Main = ({ onSummon }: { onSummon: () => void }) => {
     return (
@@ -81,7 +81,7 @@ export const Main = ({ onSummon }: { onSummon: () => void }) => {
                 <div className="w-full border-y border-red-900/30 bg-red-950/10 py-1 overflow-hidden relative group cursor-default animate-pulse">
                     <div className="absolute inset-0 bg-scanlines opacity-10"></div>
                     <p className="font-mono text-xs text-red-400/80 text-center uppercase tracking-[0.2em] group-hover:text-red-300 transition-colors">
-                        ⚠ "With great power, comes great responsibility" ⚠
+                        {`⚠ "With great power, comes great responsibility" ⚠`}
                     </p>
                 </div>
 

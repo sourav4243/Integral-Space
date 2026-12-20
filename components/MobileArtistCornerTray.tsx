@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform } from "framer-motion";
 import { ChevronRight, Paintbrush } from "lucide-react";
 import ArtistCorner from "./ArtistCorner";

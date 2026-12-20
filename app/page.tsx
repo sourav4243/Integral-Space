@@ -51,7 +51,7 @@ export default function Home() {
             <ArtistCorner />
           </div>
           <div className="p-4 border-l-2 border-slate-700 bg-slate-900/30 text-[15px] text-slate-500 font-serif italic">
-            "Does this page feels Janky? Well..I missed the part where that's my problem" iykyk
+            {`"Does this page feels Janky? Well..I missed the part where that's my problem" iykyk`}
           </div>
         </div>
 
