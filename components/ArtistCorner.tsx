@@ -7,9 +7,20 @@ import { Jersey_10 } from "next/font/google";
 const pixel = Jersey_10({ subsets: ["latin"], weight: "400" });
 
 
-const GlitterBurst = ({ x, y }: { x: number; y: number }) => {
-  // Generate 10 random particles for the burst
-  const particles = Array.from({ length: 10 }).map((_, i) => ({
+type Particle = {
+  id: number;
+  angle: number;
+  distance: number;
+  delay: number;
+  scale: number;
+  char: string;
+  color: string;
+};
+
+// Generate 10 random particles for a burst. Called once per click (not during render),
+// so a burst keeps the same shape for its whole animation.
+const makeParticles = (): Particle[] =>
+  Array.from({ length: 10 }).map((_, i) => ({
     id: i,
     angle: (i * 60) + Math.random() * 30, // Spread out in a circle
     distance: 30 + Math.random() * 30,    // Random travel distance
@@ -19,6 +30,7 @@ const GlitterBurst = ({ x, y }: { x: number; y: number }) => {
     color: ["text-yellow-300", "text-cyan-300", "text-pink-300", "text-white"][Math.floor(Math.random() * 4)]
   }));
 
+const GlitterBurst = ({ x, y, particles }: { x: number; y: number; particles: Particle[] }) => {
   return (
     <div 
       className="absolute pointer-events-none z-50" 
@@ -32,11 +44,9 @@ const GlitterBurst = ({ x, y }: { x: number; y: number }) => {
             transform: `scale(${p.scale})`,
             animation: `sparkle-fly 1.8s ease-out forwards`,
             animationDelay: `${p.delay}s`,
-            // @ts-ignorex
             "--tw-translate-x": `${Math.cos(p.angle * (Math.PI / 180)) * p.distance}px`,
-            // @ts-ignore
             "--tw-translate-y": `${Math.sin(p.angle * (Math.PI / 180)) * p.distance}px`,
-          }}
+          } as React.CSSProperties}
         >
           {p.char}
         </span>
@@ -62,7 +72,7 @@ export default function ArtistCorner() {
   const TOTAL_SKETCHES = 10;
   const [currentIndex, setCurrentIndex] = useState(1);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [glitters, setGlitters] = useState<{id: number, x: number, y: number}[]>([]);
+  const [glitters, setGlitters] = useState<{id: number, x: number, y: number, particles: Particle[]}[]>([]);
   const [failedIndices, setFailedIndices] = useState<Set<number>>(new Set());
 
   // Silently preload all Cloudinary sketches into the browser cache
@@ -78,7 +88,7 @@ export default function ArtistCorner() {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const newGlitter = { id: Date.now(), x, y };
+    const newGlitter = { id: Date.now(), x, y, particles: makeParticles() };
     setGlitters((prev) => [...prev, newGlitter]);
 
     // Remove the glitter burst after animation (2 second)
@@ -125,7 +135,7 @@ export default function ArtistCorner() {
 
       {/* Glitter layer: renders on top of everything */}
       {glitters.map((g) => (
-        <GlitterBurst key={g.id} x={g.x} y={g.y} />
+        <GlitterBurst key={g.id} x={g.x} y={g.y} particles={g.particles} />
       ))}
 
       {/* Backing Paper */}
