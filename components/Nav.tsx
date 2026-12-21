@@ -37,6 +37,7 @@ export const Nav = () => {
                 {[
                     { name: 'home', path: '/' },
                     { name: 'projects', path: '/projects' },
+                    { name: 'projects-2', path: '/projects-2' },
                     { name: 'gallery', path: '/gallery' },
                     { name: 'log', path: '/logs' },
                 ].map((item) => (
