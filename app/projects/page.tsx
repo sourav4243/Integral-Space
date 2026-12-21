@@ -46,9 +46,13 @@ const SPIDEY_HANDS = [
     { x: 0.45, y: 0.515 },
 ];
 
-// Phone layout: where the top of the full-screen project card sits (overlay padding +
-// back button + gap). The web lands here and the card unfolds from the tapped tab to here.
-const PHONE_CARD_TOP = 132;
+// Phone layout: Spidey's box is 150px tall starting 8px from the top, so he ends at 158px.
+// The project list and the full-screen card both start just below him. The web lands at the
+// card's top, and the card unfolds from the tapped tab up to here.
+const PHONE_SPIDEY_TOP = 8;
+const PHONE_CARD_TOP = 168;
+const PHONE_OVERLAY_PADDING = 24;
+const PHONE_BACK_BUTTON_HEIGHT = 52;
 const MD_BREAKPOINT = 768;
 
 type WebShot = {
@@ -205,7 +209,7 @@ export default function Projects() {
 
             {/* The Spidey Navigator - Sticking to extreme right edge, moved up slightly */}
             {/* Above the phone card overlay (z-60) so the web visibly leaves his hands */}
-            <div className="fixed -top-8 right-0 z-70 md:z-40 pointer-events-none">
+            <div className="fixed right-0 z-70 md:z-40 pointer-events-none top-(--spidey-top) md:-top-8" style={{ "--spidey-top": `${PHONE_SPIDEY_TOP}px` } as React.CSSProperties}>
                 <div ref={spideyRef} className="relative w-[150px] h-[150px] md:w-[350px] md:h-[350px] lg:w-[450px] lg:h-[450px]">
                     {/* Both poses stay loaded and swap instantly, so the first shot doesn't flicker */}
                     <Image
@@ -263,7 +267,7 @@ export default function Projects() {
             </AnimatePresence>
 
             {/* Roster (Left Wall) - Parallelepiped Design */}
-            <div className="relative w-full pt-32 pl-4 pr-8 md:fixed md:left-0 md:top-24 md:bottom-0 md:w-80 md:pt-0 md:px-2 overflow-y-auto no-scrollbar z-20 pb-12 flex flex-col gap-5">
+            <div className="relative w-full pt-(--list-top) pl-4 pr-8 md:fixed md:left-0 md:top-24 md:bottom-0 md:w-80 md:pt-0 md:px-2 overflow-y-auto no-scrollbar z-20 pb-12 flex flex-col gap-5" style={{ "--list-top": `${PHONE_CARD_TOP}px` } as React.CSSProperties}>
                 {projects.map((project, index) => {
                     const colorClass = COLORS[index % COLORS.length];
                     const isActive = selectedId === project.id;
@@ -275,7 +279,7 @@ export default function Projects() {
                             onClick={(e) => handleProjectClick(e, project.id)}
                             className={`group relative cursor-pointer flex items-center transition-transform duration-300 transform -skew-x-12 ${isActive ? `${translateClass} scale-[1.02]` : `md:-translate-x-[60%] ${hoverClass} hover:scale-[1.02]`}`}
                         >
-                            <div className={`${colorClass} flex-1 py-4 px-6 border-4 border-black shadow-[6px_6px_0px_#000] flex items-center justify-end group-hover:shadow-[8px_8px_0px_#000]`}>
+                            <div className={`${colorClass} flex-1 py-4 px-6 border-4 border-black shadow-[6px_6px_0px_#000] flex items-center justify-start md:justify-end group-hover:shadow-[8px_8px_0px_#000]`}>
                                 {/* Un-skew the text so it stays legible while the card slants */}
                                 <h2 className={`${bangers.className} text-xl md:text-2xl text-white tracking-widest uppercase drop-shadow-[2px_2px_0_#000] skew-x-12`}>
                                     {project.title}
@@ -307,10 +311,11 @@ export default function Projects() {
 
             {/* Phones: the selected project opens full screen over the roster */}
             {activeProject && (
-                <div className="md:hidden fixed inset-0 z-60 overflow-y-auto bg-black/70 px-4 pb-10" style={{ paddingTop: 24 }}>
+                <div className="md:hidden fixed inset-0 z-60 overflow-y-auto bg-black/70 px-4 pb-10" style={{ paddingTop: PHONE_OVERLAY_PADDING }}>
                     <button
                         onClick={() => setSelectedId(null)}
-                        className={`h-[52px] mb-14 flex items-center gap-2 px-4 py-2 bg-yellow-400 border-4 border-black shadow-[4px_4px_0px_#000] active:translate-y-1 active:shadow-none ${bangers.className} text-black text-xl tracking-wider`}
+                        style={{ height: PHONE_BACK_BUTTON_HEIGHT, marginBottom: PHONE_CARD_TOP - PHONE_OVERLAY_PADDING - PHONE_BACK_BUTTON_HEIGHT }}
+                        className={`flex items-center gap-2 px-4 py-2 bg-yellow-400 border-4 border-black shadow-[4px_4px_0px_#000] active:translate-y-1 active:shadow-none ${bangers.className} text-black text-xl tracking-wider`}
                     >
                         <ArrowLeft size={20} strokeWidth={3} /> BACK TO ROSTER
                     </button>
