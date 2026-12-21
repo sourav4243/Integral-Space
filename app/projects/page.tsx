@@ -6,116 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import bgImg from "../../public/projects-assets/background.png";
 import { Bangers, Kalam, Luckiest_Guy } from "next/font/google";
-import { ArrowLeft, ExternalLink, Github, FileVideo, Cpu, Layers, Terminal, Smartphone, Network, Database, Music, Wallet } from "lucide-react";
+import { ArrowLeft, ExternalLink, Github } from "lucide-react";
+import { projects, type Project } from "./projects-data";
 import { useSpideyAudio } from "../../hooks/spidey-audio";
 
 const bangers = Bangers({ weight: "400", subsets: ["latin"] });
 const kalam = Kalam({ weight: ["400", "700"], subsets: ["latin"] });
 const luckiest = Luckiest_Guy({ weight: "400", subsets: ["latin"] });
 
-// project data
-const projects = [
-    {
-        id: 0,
-        title: "sift-video",
-        desc: "Semantic video search system that indexes audio and visual content to enable timestamp-accurate retrieval inside videos using natural language queries.",
-        tech: ["C++", "Rust", "FFmpeg", "whisper.cpp", "CLIP", "VectorDB", "Docker"],
-        status: "RUNNING",
-        type: "SYSTEMS",
-        links: { github: "https://github.com/sourav4243/sift-video", demo: "" },
-        icon: <FileVideo size={36} />
-    },
-    {
-        id: 1,
-        title: "CHIP8_Emulator",
-        desc: "A low-level CHIP-8 virtual machine implemented from scratch in C++. Includes full CPU emulation, opcode decoding, memory/register management, timers, input handling, and SDL-based rendering.",
-        tech: ["C++", "SDL3", "Bitwise Operations", "Emulation"],
-        status: "COMPLETED",
-        type: "SYSTEMS",
-        links: { github: "https://github.com/sourav4243/chip8-emulator", demo: "" },
-        icon: <Cpu size={36} />
-    },
-    {
-        id: 2,
-        title: "Ray_Tracer",
-        desc: "A physically-based rendering engine built from scratch in C++. Features BVH acceleration, global illumination, and material systems.",
-        tech: ["C++", "Linear Algebra"],
-        status: "RUNNING",
-        type: "ENGINEERING",
-        links: { github: "https://github.com/sourav4243/rayTracer", demo: "" },
-        icon: <Cpu size={36} />
-    },
-    {
-        id: 3,
-        title: "TheFlowMind",
-        desc: "Collaborative mind-mapping tool with a digital canvas. Real-time syncing and infinite whiteboard capabilities.",
-        tech: ["Next.js", "Liveblocks", "Convex", "Tailwind"],
-        status: "COMPLETED",
-        type: "WEB_APP",
-        links: { github: "https://github.com/sourav4243/TheFlowMind", demo: "https://the-flow-mind.vercel.app/" },
-        icon: <Layers size={36} />
-    },
-    {
-        id: 4,
-        title: "Integral_Space",
-        desc: "The retro portfolio you are looking at right now. Designed as a web-based operating system.",
-        tech: ["Next.js", "Framer Motion", "TypeScript"],
-        status: "LIVE",
-        type: "FRONTEND",
-        links: { github: "https://github.com/sourav4243", demo: "/" },
-        icon: <Terminal size={36} />
-    },
-    {
-        id: 5,
-        title: "MyKeyboard",
-        desc: "A custom Android keyboard built with Kotlin. Focuses on privacy, speed, and custom layout configurations.",
-        tech: ["Kotlin", "Android SDK", "XML"],
-        status: "ARCHIVED",
-        type: "MOBILE",
-        links: { github: "https://github.com/sourav4243/myKeyboard", demo: "" },
-        icon: <Smartphone size={36} />
-    },
-    {
-        id: 6,
-        title: "Federated_Learning",
-        desc: "A simulation framework demonstrating privacy-preserving AI training. Models are trained locally on independent nodes and aggregated globally without data sharing.",
-        tech: ["Python", "Scikit-Learn", "XGBoost", "Next.js"],
-        status: "COMPLETED",
-        type: "AI_RESEARCH",
-        links: { github: "https://github.com/sourav4243/federated-learning-simulation", demo: "" },
-        icon: <Network size={36} />
-    },
-    {
-        id: 7,
-        title: "CineMaa",
-        desc: "A content-based movie recommendation system. Uses vectorization and cosine similarity to analyze metadata and suggest similar films.",
-        tech: ["Python", "Jupyter", "Scikit-Learn"],
-        status: "COMPLETED",
-        type: "AI_ML",
-        links: { github: "https://github.com/sourav4243/CineMaa", demo: "" },
-        icon: <Database size={36} />
-    },
-    {
-        id: 8,
-        title: "Music_Player",
-        desc: "A lightweight, offline audio player focusing on minimalism and high-fidelity playback.",
-        tech: ["HTML", "CSS", "Vanilla JS"],
-        status: "COMPLETED",
-        type: "MEDIA",
-        links: { github: "https://github.com/sourav4243/A-Music-Player", demo: "" },
-        icon: <Music size={36} />
-    },
-    {
-        id: 9,
-        title: "PennyWise",
-        desc: "A smart expense tracker application designed to help users manage finances, visualize spending habits, and plan budgets effectively.",
-        tech: ["Kotlin", "Android SDK", "Firebase", "Gemini-AI"],
-        status: "COMPLETED",
-        type: "FINTECH",
-        links: { github: "https://github.com/sourav4243/PennyWise", demo: "" },
-        icon: <Wallet size={36} />
-    },
-];
 
 const COLORS = ["bg-red-500", "bg-blue-500", "bg-yellow-400", "bg-green-500", "bg-purple-500", "bg-orange-500"];
 
@@ -140,8 +38,6 @@ const getHoverClass = (title: string) => {
 };
 
 
-type Project = (typeof projects)[number];
-
 // Spidey's web-shooting hands, as fractions of best_so_far_shooting.png (768x1360).
 // Used to start the web lines exactly at his hands, whatever size he is drawn at.
 const SPIDEY_IMAGE_ASPECT = 768 / 1360;
@@ -150,9 +46,13 @@ const SPIDEY_HANDS = [
     { x: 0.45, y: 0.515 },
 ];
 
-// Phone layout: where the top of the full-screen project card sits (overlay padding +
-// back button + gap). The web lands here and the card unfolds from the tapped tab to here.
-const PHONE_CARD_TOP = 132;
+// Phone layout: Spidey's box is 150px tall starting 8px from the top, so he ends at 158px.
+// The project list and the full-screen card both start just below him. The web lands at the
+// card's top, and the card unfolds from the tapped tab up to here.
+const PHONE_SPIDEY_TOP = 8;
+const PHONE_CARD_TOP = 168;
+const PHONE_OVERLAY_PADDING = 24;
+const PHONE_BACK_BUTTON_HEIGHT = 52;
 const MD_BREAKPOINT = 768;
 
 type WebShot = {
@@ -309,7 +209,7 @@ export default function Projects() {
 
             {/* The Spidey Navigator - Sticking to extreme right edge, moved up slightly */}
             {/* Above the phone card overlay (z-60) so the web visibly leaves his hands */}
-            <div className="fixed -top-8 right-0 z-70 md:z-40 pointer-events-none">
+            <div className="fixed right-0 z-70 md:z-40 pointer-events-none top-(--spidey-top) md:-top-8" style={{ "--spidey-top": `${PHONE_SPIDEY_TOP}px` } as React.CSSProperties}>
                 <div ref={spideyRef} className="relative w-[150px] h-[150px] md:w-[350px] md:h-[350px] lg:w-[450px] lg:h-[450px]">
                     {/* Both poses stay loaded and swap instantly, so the first shot doesn't flicker */}
                     <Image
@@ -367,7 +267,7 @@ export default function Projects() {
             </AnimatePresence>
 
             {/* Roster (Left Wall) - Parallelepiped Design */}
-            <div className="relative w-full pt-32 pl-4 pr-8 md:fixed md:left-0 md:top-24 md:bottom-0 md:w-80 md:pt-0 md:px-2 overflow-y-auto no-scrollbar z-20 pb-12 flex flex-col gap-5">
+            <div className="relative w-full pt-(--list-top) pl-4 pr-8 md:fixed md:left-0 md:top-24 md:bottom-0 md:w-80 md:pt-0 md:px-2 overflow-y-auto no-scrollbar z-20 pb-12 flex flex-col gap-5" style={{ "--list-top": `${PHONE_CARD_TOP}px` } as React.CSSProperties}>
                 {projects.map((project, index) => {
                     const colorClass = COLORS[index % COLORS.length];
                     const isActive = selectedId === project.id;
@@ -379,7 +279,7 @@ export default function Projects() {
                             onClick={(e) => handleProjectClick(e, project.id)}
                             className={`group relative cursor-pointer flex items-center transition-transform duration-300 transform -skew-x-12 ${isActive ? `${translateClass} scale-[1.02]` : `md:-translate-x-[60%] ${hoverClass} hover:scale-[1.02]`}`}
                         >
-                            <div className={`${colorClass} flex-1 py-4 px-6 border-4 border-black shadow-[6px_6px_0px_#000] flex items-center justify-end group-hover:shadow-[8px_8px_0px_#000]`}>
+                            <div className={`${colorClass} flex-1 py-4 px-6 border-4 border-black shadow-[6px_6px_0px_#000] flex items-center justify-start md:justify-end group-hover:shadow-[8px_8px_0px_#000]`}>
                                 {/* Un-skew the text so it stays legible while the card slants */}
                                 <h2 className={`${bangers.className} text-xl md:text-2xl text-white tracking-widest uppercase drop-shadow-[2px_2px_0_#000] skew-x-12`}>
                                     {project.title}
@@ -411,10 +311,11 @@ export default function Projects() {
 
             {/* Phones: the selected project opens full screen over the roster */}
             {activeProject && (
-                <div className="md:hidden fixed inset-0 z-60 overflow-y-auto bg-black/70 px-4 pb-10" style={{ paddingTop: 24 }}>
+                <div className="md:hidden fixed inset-0 z-60 overflow-y-auto bg-black/70 px-4 pb-10" style={{ paddingTop: PHONE_OVERLAY_PADDING }}>
                     <button
                         onClick={() => setSelectedId(null)}
-                        className={`h-[52px] mb-14 flex items-center gap-2 px-4 py-2 bg-yellow-400 border-4 border-black shadow-[4px_4px_0px_#000] active:translate-y-1 active:shadow-none ${bangers.className} text-black text-xl tracking-wider`}
+                        style={{ height: PHONE_BACK_BUTTON_HEIGHT, marginBottom: PHONE_CARD_TOP - PHONE_OVERLAY_PADDING - PHONE_BACK_BUTTON_HEIGHT }}
+                        className={`flex items-center gap-2 px-4 py-2 bg-yellow-400 border-4 border-black shadow-[4px_4px_0px_#000] active:translate-y-1 active:shadow-none ${bangers.className} text-black text-xl tracking-wider`}
                     >
                         <ArrowLeft size={20} strokeWidth={3} /> BACK TO ROSTER
                     </button>

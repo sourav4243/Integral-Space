@@ -1,0 +1,120 @@
+/* Night sky behind everything: deep navy fading to a red city glow at the horizon. */
+.sky {
+    background:
+        radial-gradient(120% 60% at 50% 100%, rgba(230, 57, 70, 0.35), transparent 60%),
+        linear-gradient(to bottom, #070b24 0%, #121845 38%, #2a1b4e 62%, #5a1f3f 85%, #7d2338 100%);
+}
+
+/* Printed-comic texture: Ben-Day dots over the whole page. */
+.halftone {
+    background-image: radial-gradient(rgba(0, 0, 0, 0.55) 1px, transparent 1.6px);
+    background-size: 6px 6px;
+    mix-blend-mode: multiply;
+    opacity: 0.35;
+}
+
+/* Halftone dots on a coloured surface (tiles, panels). */
+.dots {
+    background-image: radial-gradient(rgba(0, 0, 0, 0.22) 1.2px, transparent 1.8px);
+    background-size: 7px 7px;
+}
+
+.dotsLight {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.2px, transparent 1.8px);
+    background-size: 7px 7px;
+}
+
+/* Moon with halftone shading on its lower-left side. */
+.moon {
+    background:
+        radial-gradient(circle at 35% 35%, #fff9e0 0%, #fde9a8 45%, #e9c46a 70%, transparent 71%);
+    box-shadow: 0 0 60px 20px rgba(253, 233, 168, 0.18);
+    border-radius: 9999px;
+}
+
+.moon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background-image: radial-gradient(rgba(120, 70, 20, 0.45) 1.3px, transparent 1.8px);
+    background-size: 6px 6px;
+    -webkit-mask-image: radial-gradient(circle at 75% 75%, #000 0%, transparent 60%);
+    mask-image: radial-gradient(circle at 75% 75%, #000 0%, transparent 60%);
+}
+
+/* Searchlight beams sweeping the sky. */
+.beam {
+    position: absolute;
+    bottom: 0;
+    width: 220px;
+    height: 95vh;
+    transform-origin: 50% 100%;
+    background: linear-gradient(to top, rgba(255, 244, 214, 0.22), rgba(255, 244, 214, 0.04) 70%, transparent);
+    clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0);
+    filter: blur(2px);
+    animation: sweep 13s ease-in-out infinite alternate;
+}
+
+.beamB {
+    animation-duration: 17s;
+    animation-delay: -6s;
+}
+
+@keyframes sweep {
+    from { transform: rotate(-28deg); }
+    to { transform: rotate(24deg); }
+}
+
+/* A few lit windows flicker on and off. */
+.twinkle {
+    animation: twinkle 5s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+    0%, 100% { opacity: 0.95; }
+    45% { opacity: 0.95; }
+    50% { opacity: 0.1; }
+    70% { opacity: 0.1; }
+    75% { opacity: 0.95; }
+}
+
+/* Chevrons nudging "swipe right". */
+.nudge {
+    animation: nudge 1.4s ease-in-out infinite;
+}
+
+@keyframes nudge {
+    0%, 100% { transform: translateX(0); opacity: 0.55; }
+    50% { transform: translateX(6px); opacity: 1; }
+}
+
+/* Comic lettering: white fill, heavy black outline and offset shadow. */
+.lettering {
+    color: #fff;
+    -webkit-text-stroke: 2px #000;
+    paint-order: stroke fill;
+    text-shadow: 3px 3px 0 #000;
+}
+
+.letteringBig {
+    -webkit-text-stroke: 3px #000;
+    paint-order: stroke fill;
+    text-shadow: 4px 4px 0 #000, 6px 6px 0 #e63946;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .beam,
+    .twinkle,
+    .nudge {
+        animation: none;
+    }
+}
+
+/* The roster is the only scrolling area: fade tiles in and out at its edges and give it a
+   slim web-white scrollbar. */
+.rosterScroll {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 48px), transparent 100%);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
+}
