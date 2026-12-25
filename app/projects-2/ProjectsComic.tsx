@@ -21,7 +21,6 @@ import { bangers, kalam, luckiest } from "./theme";
 // Web timing: shoot out to the tile, hold while the page is pulled in, then let go.
 const SHOOT_MS = 170;
 const HEAVE_MS = 520;   // hardest part of the pull, right after the web connects
-const LAND_MS = 560;    // roughly when the page's spring arrives
 const RELEASE_MS = 950;
 const RETRACT_MS = 180;
 const MAX_MS = 2600;
@@ -60,6 +59,7 @@ export default function ProjectsComic() {
     const [shooting, setShooting] = useState(false);
     const [burst, setBurst] = useState<(Point & { n: number }) | null>(null);
     const [hasPicked, setHasPicked] = useState(false);
+    const [landedN, setLandedN] = useState(-1);
 
     const spideyRef = useRef<HTMLDivElement>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
@@ -111,7 +111,6 @@ export default function ProjectsComic() {
         svg.style.opacity = "1";
 
         let opened = false;
-        let landed = false;
         let released = false;
         let start = -1;  // set from the first frame's timestamp
         let last = -1;
@@ -161,11 +160,7 @@ export default function ProjectsComic() {
             body.style.transform = `translateX(${newShift}px) rotate(${lean.value}deg)`;
             armEls.forEach((el, i) => { if (el) el.style.transform = `rotate(${arms[i].value}deg)`; });
 
-            // --- Sounds on the beats of the pull
-            if (opened && !landed && t >= LAND_MS) {
-                landed = true;
-                playSlap();
-            }
+            // --- The web letting go (the slap plays when the page lands: see onLand)
             if (!released && t >= RELEASE_MS) {
                 released = true;
                 playSnap();
@@ -215,7 +210,6 @@ export default function ProjectsComic() {
         return () => window.removeEventListener("keydown", onKey);
     }, [entry]);
 
-    const bubbleText = activeProject ? `THWIP! ${activeProject.title.replace(/_/g, " ")}, coming up!` : "Pick a case file. I'll web it in!";
 
     return (
         // The page itself never scrolls: only the roster of case files does.
@@ -262,20 +256,20 @@ export default function ProjectsComic() {
                 </div>
             </div>
 
-            {/* Speech bubble (desktop). Hidden while an issue is open, apart from the shot itself,
-                so it never covers the page. */}
+            {/* Speech bubble (desktop): invites the first pick, then fades out once and stays gone,
+                so it never flickers during a pull or covers the page. */}
             <div className="hidden lg:block fixed top-20 xl:top-24 right-[175px] xl:right-[245px] z-40 pointer-events-none" aria-live="polite">
                 <AnimatePresence mode="wait">
-                    {(!entry || shooting) && (
+                    {!hasPicked && (
                         <motion.div
-                            key={bubbleText}
+                            key="pick"
                             initial={reducedMotion ? false : { scale: 0.6, opacity: 0, y: 10 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.8, opacity: 0 }}
                             transition={{ type: "spring", damping: 14, stiffness: 260 }}
                             className={`${bangers.className} relative max-w-[220px] bg-white text-black border-[3px] border-black rounded-[50%/45%] px-6 py-4 text-lg leading-tight tracking-wide text-center shadow-[4px_4px_0_#000]`}
                         >
-                            {bubbleText}
+                            Pick a case file. I&apos;ll web it in!
                             <span className="absolute -right-3 top-1/2 w-0 h-0 border-y-[10px] border-y-transparent border-l-18 border-l-black" />
                             <span className="absolute -right-[7px] top-1/2 mt-[3px] w-0 h-0 border-y-[7px] border-y-transparent border-l-12 border-l-white" />
                         </motion.div>
@@ -343,7 +337,8 @@ export default function ProjectsComic() {
                 Desktop: pinned beside the roster; scrolling the roster never moves it. */}
             <div className={`${entry ? "fixed" : "hidden"} inset-0 z-60 bg-[#070b24]/95
                 lg:block lg:fixed lg:inset-auto lg:z-30 lg:bg-transparent lg:top-[104px] lg:bottom-0 lg:left-[392px] lg:right-[170px] xl:left-[480px] xl:right-[260px]`}>
-                {entry && !reducedMotion && (
+                {entry && landedN === entry.n && !reducedMotion && (
+                    // Bursts out from behind the page the moment it lands, not when it leaves the tile.
                     <motion.div
                         key={entry.n}
                         className="absolute inset-0 overflow-hidden pointer-events-none"
@@ -382,6 +377,10 @@ export default function ProjectsComic() {
                                 entry={entry}
                                 reducedMotion={reducedMotion}
                                 anchorRef={anchorRef}
+                                onLand={() => {
+                                    setLandedN(entry.n);
+                                    playSlap();
+                                }}
                             />
                         ) : (
                             <Cover />
