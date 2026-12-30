@@ -2,7 +2,7 @@
 
 import { motion, useAnimate, type PanInfo } from "framer-motion";
 import { ChevronRight } from "lucide-react";
-import type { Project } from "../projects/projects-data";
+import type { Project } from "./projects-data";
 import { WebCorner } from "./art";
 import styles from "./comic.module.css";
 import { bangers, stampFor, tileColor } from "./theme";

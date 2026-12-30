@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import ProjectsComic from "./ProjectsComic";
+import LegacyProjects from "./LegacyProjects";
 
+// The original projects page, kept for reference. It isn't linked anywhere on the site and
+// asks search engines not to list it; /projects is the live design.
 export const metadata: Metadata = {
-    title: "The Project Files — Integral-Space",
-    description: "Sourav's projects as a comic book: systems, web apps and experiments, webbed in by Spidey.",
+    title: "Projects (original design) — Integral-Space",
+    robots: { index: false, follow: false },
 };
 
-export default function ProjectsTwoPage() {
-    return <ProjectsComic />;
+export default function ProjectsOriginalPage() {
+    return <LegacyProjects />;
 }

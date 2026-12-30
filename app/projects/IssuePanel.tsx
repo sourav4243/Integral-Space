@@ -4,7 +4,7 @@ import { useAnimate } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import { ExternalLink, Github } from "lucide-react";
-import type { Project } from "../projects/projects-data";
+import type { Project } from "./projects-data";
 import { ActionLines, Burst } from "./art";
 import styles from "./comic.module.css";
 import { bangers, kalam, luckiest, tileColor } from "./theme";

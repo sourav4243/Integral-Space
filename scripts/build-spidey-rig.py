@@ -7,7 +7,7 @@ Outputs (same 768x1360 canvas as the source, so the layers stack exactly):
   spidey-body.webp - Spidey + gargoyle without forearms; the uncovered area is filled in
   spidey-arml.webp - screen-left forearm + hand, with a rounded elbow cap
   spidey-armr.webp - screen-right forearm + hand, with a rounded elbow cap
-The elbow and palm points here must match ARMS in app/projects-2/spidey.ts.
+The elbow and palm points here must match ARMS in app/projects/spidey.ts.
 """
 import sys
 import cv2

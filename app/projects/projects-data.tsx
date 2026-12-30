@@ -12,7 +12,8 @@ export type Project = {
     icon: ReactNode;
 };
 
-// Shared by /projects and /projects-2, so both always list the same projects.
+// Shared by /projects (comic design) and the hidden /projects-2 (original design), so both
+// always list the same projects.
 export const projects: Project[] = [
     {
         id: 0,

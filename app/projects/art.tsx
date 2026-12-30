@@ -1,4 +1,4 @@
-// Hand-built comic / New York art for /projects-2: everything is SVG or CSS, no image files.
+// Hand-built comic / New York art for /projects: everything is SVG or CSS, no image files.
 import styles from "./comic.module.css";
 
 /* ---------- Skyline ---------- */

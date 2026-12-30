@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Volume2, VolumeX } from "lucide-react";
 import { useSpideyAudio } from "../../hooks/spidey-audio";
-import { projects } from "../projects/projects-data";
+import { projects } from "./projects-data";
 import { ActionLines, Burst, Searchlights, Skyline } from "./art";
 import { CaseFileTile } from "./CaseFileTile";
 import { IssuePanel, type Entry } from "./IssuePanel";
